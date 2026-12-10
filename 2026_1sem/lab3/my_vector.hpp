@@ -20,54 +20,118 @@ public:
 
     my_vector() noexcept = default;
 
-    explicit my_vector(size_type n) {
-        // TODO: выделить память для n элементов
+    explicit my_vector(size_type n) : size_(n), capacity_(n) {
+        //выделить память для n элементов
+        if (n==0){
+            data_ = nullptr;
+        } else {
+            data_ = new T[n]();
+        }
     }
 
-    my_vector(size_type n, const T& value) {
-        // TODO: n копий value
+    my_vector(size_type n, const T& value) : my_vector(n) {
+        //n копий value
+        for (size_type idx = 0; idx<n; idx++) {
+            data_[idx] = value;
+        }
     }
 
-    my_vector(const my_vector& other) {
-        // TODO: копирующий конструктор
+    my_vector(const my_vector& other) : my_vector(other.size_) {
+        //копирующий конструктор
+        // for (size_type idx = 0; idx < size_; idx++) {
+        //     data_[idx] = other[idx];
+        // }
+        std::copy(other.data_, other.data_+size_, data_);
     }
 
-    my_vector(my_vector&& other) noexcept {
-        // TODO: конструктор перемещения
-    }
+    my_vector(my_vector&& other) noexcept : data_(other.data_), size_(other.size_), capacity_(other.capacity_) {
+            //конструктор перемещения
+            other.data_ = nullptr;
+            other.size_ = 0;
+            other.capacity_ = 0;
+        }
 
     ~my_vector() {
         //деструктор
         delete[] data_;
     }
 
+    void swap(my_vector& other) noexcept {
+        std::swap(data_, other.data_);
+        std::swap(size_, other.size_);
+        std::swap(capacity_, other.capacity_);
+    }
+
     my_vector& operator=(const my_vector& other) {
-        // TODO: оператор копирования
+        // оператор копирования
+
+        // delete[] data_;
+        // data_ = new T[other.size_];
+        // size_ = other.size_;
+        // for (size_type idx = 0; idx < size_; idx++) {
+        //     data_[idx] = other.data_[idx];
+        // }
+
+        my_vector tmp(other);
+        swap(tmp);
+
+        return *this;
     }
 
     my_vector& operator=(my_vector&& other) noexcept {
-        // TODO: оператор перемещения
+        //оператор перемещения
+        my_vector tmp(std::move(other));
+        swap(tmp);
+
+        return *this;
     }
 
-    T& operator[](size_type i)       noexcept;
-    const T& operator[](size_type i) const noexcept;
-
-    T& at(size_type i) {
-        // TODO: проверить i < size_, иначе throw std::out_of_range
+    T& operator[](size_type i)       noexcept {
+        return data_[i];
     }
-    const T& at(size_type i) const {
-        // TODO
+    const T& operator[](size_type i) const noexcept {
         return data_[i];
     }
 
-    T& front()       noexcept;
-    const T& front() const noexcept;
-    T& back()        noexcept;
-    const T& back()  const noexcept;
+    T& at(size_type i) {
+        //проверить i < size_, иначе throw std::out_of_range
+        if (i < size_) {
+            return data_[i];
+        } else {
+            throw std::out_of_range("i>size_");
+        }
+    }
+    const T& at(size_type i) const {
+        if (i < size_) {
+            return data_[i];
+        }
+        else {
+            throw std::out_of_range("i>size_");
+        }
+    }
 
-    size_type size()     const noexcept;
-    size_type capacity() const noexcept;
-    bool      empty()    const noexcept;
+    T& front()       noexcept {
+        return data_[0];
+    }
+    const T& front() const noexcept {
+        return data_[0];
+    }
+    T& back()        noexcept {
+        return data_[size_-1];
+    }
+    const T& back()  const noexcept {
+        return data_[size_-1];
+    }
+
+    size_type size()     const noexcept {
+        return size_;
+    }
+    size_type capacity() const noexcept {
+        return capacity_;
+    }
+    bool      empty()    const noexcept {
+        return (size_==0);
+    }
 
     void reserve(size_type new_cap);
     void resize(size_type new_size);
@@ -77,7 +141,7 @@ public:
     void push_back(const T& value);
     void push_back(T&& value);
     void pop_back();
-    void swap(my_vector& other) noexcept;
+    // void swap(my_vector& other) noexcept;
 
     iterator       begin()        noexcept;
     iterator       end()          noexcept;
@@ -92,12 +156,12 @@ private:
     size_type capacity_ = 0;
 };
 
-template <typename T>
-bool operator==(const my_vector<T>& a, const my_vector<T>& b) {
-    // TODO: размеры равны и все элементы равны
-}
+// template <typename T>
+// bool operator==(const my_vector<T>& a, const my_vector<T>& b) {
+//     // TODO: размеры равны и все элементы равны
+// }
 
-template <typename T>
-bool operator!=(const my_vector<T>& a, const my_vector<T>& b) {
-    return !(a == b);
-}
+// template <typename T>
+// bool operator!=(const my_vector<T>& a, const my_vector<T>& b) {
+//     return !(a == b);
+// }
