@@ -1,10 +1,10 @@
 #include <algorithm>
 #include <iostream>
-#include <my_vector.hpp>
-#include <my_iterator.hpp>
+#include "my_vector.hpp"
+// #include "my_iterator.hpp"
 
 int main() {
-    my_vector<int> a{ 1, 2, 3 };
+    my_vector<int> a{ 1, 2, 3 }; //нету конструктора для такого в базовом шаблоне, добавим через args
     my_vector<int> b;
     b.push_back(10);
     b.push_back(20);

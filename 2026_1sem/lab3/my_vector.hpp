@@ -7,11 +7,109 @@
 #include <type_traits>
 #include <utility>
 
+#include <algorithm>
+
+// #include "my_iterator.hpp"
+
 template <typename T>
 class my_vector {
 public:
     template <bool IsConst>
-    class my_iterator;
+    class my_iterator {
+    public:
+        using iterator_category = std::random_access_iterator_tag;
+        using value_type = T;
+        using difference_type = std::ptrdiff_t;
+        using pointer = std::conditional_t<IsConst, const T*, T*>;
+        using reference = std::conditional_t<IsConst, const T&, T&>;
+
+        my_iterator() noexcept : ptr_(nullptr) {}
+        my_iterator(pointer p) noexcept : ptr_(p) {}
+
+        // explicit my_iterator(pointer p) noexcept : ptr_(p) {}
+        //explicit вызывает ошибку в функциях, возращающих const_- iterator
+        //нужно явно их там попреобразовывать, но лень это все переписывать
+        template <bool B = IsConst, typename = std::enable_if_t<B>>
+        my_iterator(const my_iterator<false>& other) noexcept : ptr_(other.base()) {}
+
+        reference operator*()  const noexcept {
+            return *ptr_;
+        }
+        pointer   operator->() const noexcept {
+            return ptr_;
+        }
+        reference operator[](difference_type n) const noexcept {
+            return ptr_[n];
+        }
+
+        my_iterator& operator++()    noexcept {
+            ++ptr_;
+            return *this;
+        }
+        my_iterator  operator++(int) noexcept {
+            my_iterator tmp(*this);
+            ++ptr_;
+            return tmp;
+        }
+        my_iterator& operator--()    noexcept {
+            --ptr_;
+            return *this;
+        }
+        my_iterator  operator--(int) noexcept {
+            my_iterator tmp(*this);
+            --ptr_;
+            return tmp;
+        }
+
+        my_iterator& operator+=(difference_type n) noexcept {
+            ptr_ += n;
+            return *this;
+        }
+        my_iterator& operator-=(difference_type n) noexcept {
+            //#abobaAAAAA#//
+            ptr_ -= n;
+            return *this;
+        }
+
+        my_iterator operator+(difference_type n) const noexcept {
+            return my_iterator(ptr_+n);
+        }
+        my_iterator operator-(difference_type n) const noexcept {
+            return my_iterator(ptr_ - n);
+        }
+        difference_type operator-(const my_iterator& o) const noexcept {
+            return ptr_ - o.base();
+        }
+
+        friend my_iterator operator+(difference_type n, my_iterator it) noexcept{
+            return my_iterator(it.ptr_ + n);
+        }
+
+        bool operator==(const my_iterator& o) const noexcept {
+            return ptr_ == o.ptr_;
+        }
+        bool operator!=(const my_iterator& o) const noexcept {
+            return !(ptr_ == o.ptr_);
+        }
+        bool operator< (const my_iterator& o) const noexcept {
+            return ptr_ < o.ptr_;
+        }
+
+        bool operator> (const my_iterator& o) const noexcept {
+            return !(ptr_ <= o.ptr_);
+        }
+        bool operator<=(const my_iterator& o) const noexcept {
+            return ptr_ <= o.ptr_;
+        }
+        bool operator>=(const my_iterator& o) const noexcept {
+            return !(ptr_ < o.ptr_);
+        }
+
+        pointer base() const noexcept { return ptr_; }
+
+    private:
+        pointer ptr_;
+    };
 
     using value_type = T;
     using size_type = std::size_t;
@@ -50,6 +148,12 @@ public:
             other.size_ = 0;
             other.capacity_ = 0;
         }
+    
+    template <typename... Args>
+    my_vector(Args&&... args) {
+        reserve(sizeof...(Args));
+        (push_back(std::forward<Args>(args)), ...);
+    }
 
     ~my_vector() {
         //деструктор
@@ -133,22 +237,87 @@ public:
         return (size_==0);
     }
 
-    void reserve(size_type new_cap);
-    void resize(size_type new_size);
-    void resize(size_type new_size, const T& value);
-    void clear() noexcept;
+    void reserve(size_type new_cap) {
+        if (new_cap>capacity_) {
+            T* tmp_ = new T[new_cap];
+            for (size_type idx=0; idx<size_; idx++) {
+                tmp_[idx] = data_[idx];
+            }
+            delete[] data_;
+            data_ = tmp_;
+            capacity_ = new_cap;
+            // delete[] tmp_;
+        }
+    }
+    void resize(size_type new_size) {
+        if (new_size>size_) {
+            reserve(new_size);
+        }
+        size_ = new_size;
+    }
+    void resize(size_type new_size, const T& value) {
+        reserve(new_size);
+        for (size_type idx = size_; idx < new_size; idx++) {
+            data_[idx] = value;
+        }
+        size_ = new_size;
+    }
+    void clear() noexcept {
+        size_ = 0;
+    }
 
-    void push_back(const T& value);
-    void push_back(T&& value);
-    void pop_back();
+    void push_back(const T& value) {
+        if (capacity_<=size_) {
+            if (capacity_ !=0) {
+                reserve(capacity_ * 2);
+            } else {
+                reserve(1);
+            }
+        }
+        // resize(size_+1);
+        // back() = value;
+        data_[size_] = value;
+        ++size_;
+    }
+    void push_back(T&& value) {
+        if (capacity_ <= size_) {
+            if (capacity_ != 0) {
+                reserve(capacity_ * 2);
+            }
+            else {
+                reserve(1);
+            }
+        }
+        // resize(size_+1);
+        // back() = value;
+        data_[size_] = std::move(value);
+        ++size_;
+    }
+    void pop_back() {
+        if (size_>0) {
+            --size_;
+        }
+    }
     // void swap(my_vector& other) noexcept;
 
-    iterator       begin()        noexcept;
-    iterator       end()          noexcept;
-    const_iterator begin()  const noexcept;
-    const_iterator end()    const noexcept;
-    const_iterator cbegin() const noexcept;
-    const_iterator cend()   const noexcept;
+    iterator       begin()        noexcept {
+        return data_;
+    }
+    iterator       end()          noexcept {
+        return data_+size_;
+    }
+    const_iterator begin()  const noexcept {
+        return data_;
+    }
+    const_iterator end()    const noexcept {
+        return data_+size_;
+    }
+    const_iterator cbegin() const noexcept {
+        return data_;
+    }
+    const_iterator cend()   const noexcept {
+        return data_+size_;
+    }
 
 private:
     T* data_ = nullptr;
@@ -156,12 +325,34 @@ private:
     size_type capacity_ = 0;
 };
 
-// template <typename T>
-// bool operator==(const my_vector<T>& a, const my_vector<T>& b) {
-//     // TODO: размеры равны и все элементы равны
-// }
+template <typename T>
+bool operator==(const my_vector<T>& a, const my_vector<T>& b) {
+    // TODO: размеры равны и все элементы равны
+    if (a.size() != b.size()) {
+        return false;
+    }
+    for (typename my_vector<T>::size_type i = 0; i < a.size(); ++i) {
+        if (a[i] != b[i]) {
+            return false;
+        }
+    }
+    return true;
+}
 
-// template <typename T>
-// bool operator!=(const my_vector<T>& a, const my_vector<T>& b) {
-//     return !(a == b);
-// }
+template <typename T>
+bool operator!=(const my_vector<T>& a, const my_vector<T>& b) {
+    return !(a == b);
+}
+
+template <typename T>
+std::ostream& operator<<(std::ostream& os, const my_vector<T>& vec) {
+    os << "my_vector: {";
+    for (std::size_t idx = 0; idx < vec.size(); ++idx) {
+        if (idx > 0) {
+            os << ", ";
+        }
+        os << vec[idx];
+    }
+    os << "}";
+    return os;
+}
