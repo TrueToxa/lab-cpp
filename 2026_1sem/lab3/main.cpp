@@ -8,10 +8,18 @@ int main() {
     my_vector<int> b;
     b.push_back(10);
     b.push_back(20);
+    b.push_back(30);
 
     std::cout << a << '\n';               // [1 2 3]
     std::cout << b << '\n';               // [10 20]
     std::cout << my_vector<int>{} << '\n';   // []
+
+    try {
+        std::cout << b.at(2) << std::endl;
+        std::cout << b.at(4) << std::endl;
+    } catch (std::out_of_range& exc) {
+        std::cout << "Out_of_range: " << exc.what() << std::endl;
+    }
 
     std::sort(a.begin(), a.end());        // random_access_iterator_tag
     auto p = std::find(a.begin(), a.end(), 2);

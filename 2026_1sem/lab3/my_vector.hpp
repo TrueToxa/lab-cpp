@@ -17,7 +17,40 @@ public:
     template <bool IsConst>
     class my_iterator {
     public:
-        using iterator_category = std::random_access_iterator_tag;
+        /*
+        1. Input iterator
+        2. Output iterator
+        3. Forward iterator
+        4. Bidirectional iterator
+        5. Random access iterator
+        */
+       
+        using iterator_category = std::random_access_iterator_tag; /*ToDo для чего нужен?*/
+        /*Сортировка требует доступа к любому элементу
+        template< class RandomIt, class Compare >
+            void sort( RandomIt first, RandomIt last, Compare comp );
+
+        Type requirements
+            -RandomIt must meet the requirements of LegacyRandomAccessIterator.
+            -Compare must meet the requirements of Compare.
+        */
+
+        /* Далее реализованы по существу требования для random_acces итератора
+        template< class I >
+            concept random_access_iterator =
+            std::bidirectional_iterator<I> &&
+            std::derived_from</ITER_CONCEPT/<I>, std::random_access_iterator_tag > &&
+            std::totally_ordered<I>&&
+            std::sized_sentinel_for<I, I>&&
+            requires(I i, const I j, const std::iter_difference_t<I> n) {
+                { i += n } -> std::same_as<I&>;
+                { j + n } -> std::same_as<I>;
+                { n + j } -> std::same_as<I>;
+                { i -= n } -> std::same_as<I&>;
+                { j - n } -> std::same_as<I>;
+                { j[n] } -> std::same_as<std::iter_reference_t<I>>;
+                }; 
+        */
         using value_type = T;
         using difference_type = std::ptrdiff_t;
         using pointer = std::conditional_t<IsConst, const T*, T*>;
@@ -29,6 +62,7 @@ public:
         // explicit my_iterator(pointer p) noexcept : ptr_(p) {}
         //explicit вызывает ошибку в функциях, возращающих const_- iterator
         //нужно явно их там попреобразовывать, но лень это все переписывать
+
         template <bool B = IsConst, typename = std::enable_if_t<B>>
         my_iterator(const my_iterator<false>& other) noexcept : ptr_(other.base()) {}
 
@@ -66,7 +100,6 @@ public:
             return *this;
         }
         my_iterator& operator-=(difference_type n) noexcept {
-            //#abobaAAAAA#//
             ptr_ -= n;
             return *this;
         }
@@ -205,9 +238,22 @@ public:
             throw std::out_of_range("i>size_");
         }
     }
+    // const T& at(size_type i) const {
+    //     my_iterator iter()
+    //         if (i < size_) {
+    //             return data_[i];
+    //         }
+    //         else {
+    //             throw std::out_of_range("i>size_");
+    //         }
+    // }
+
+    //ToDO: через итератор
     const T& at(size_type i) const {
+        my_iterator iter = *this.begin();
         if (i < size_) {
-            return data_[i];
+            return iter[i]; // аналогично предыдущему?
+            // return (iter+n)->front() 
         }
         else {
             throw std::out_of_range("i>size_");
@@ -327,7 +373,7 @@ private:
 
 template <typename T>
 bool operator==(const my_vector<T>& a, const my_vector<T>& b) {
-    // TODO: размеры равны и все элементы равны
+    //размеры равны и все элементы равны
     if (a.size() != b.size()) {
         return false;
     }
